@@ -507,6 +507,7 @@ public final class SearchPanel extends FrameLayout {
         };
         final TextView name = text("", 13, Ui.TEXT), meta = text("", 11, Ui.TEXT_DIM);
         final TextView sourceLabel = text("", 11, Ui.ACCENT);
+        final TextView episodeBadge = text("", 11, 0xFF1A1A1E);
         Card() {
             root.setOrientation(LinearLayout.VERTICAL);
             root.setLayoutParams(new AbsListView.LayoutParams(-1, -2));
@@ -515,7 +516,22 @@ public final class SearchPanel extends FrameLayout {
             poster.setBackground(Ui.roundStroke(WallContrast.over(Ui.CARD, Ui.ACCENT, .07f), radius, Math.max(1, dp(0.7f)), Ui.alpha(Ui.TEXT, 0.08f)));
             poster.setClipToOutline(true);
             poster.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            root.addView(poster, new LinearLayout.LayoutParams(-1, -2));
+            FrameLayout posterWrap = new FrameLayout(getContext());
+            posterWrap.addView(poster, new FrameLayout.LayoutParams(-1, -2));
+            // Episode-count pill at the poster's top end, like Hills: how complete
+            // this server's copy of the series is, readable at a glance across servers.
+            episodeBadge.setGravity(Gravity.CENTER);
+            episodeBadge.setTypeface(UiStyle.typeface(getContext(), true));
+            episodeBadge.setMinWidth(dp(22));
+            episodeBadge.setPadding(dp(6), dp(2), dp(6), dp(2));
+            episodeBadge.setBackground(Ui.round(Ui.alpha(Color.WHITE, .92f), dp(11)));
+            episodeBadge.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            episodeBadge.setVisibility(GONE);
+            FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(-2, -2,
+                    Gravity.TOP | Gravity.END);
+            badgeLp.topMargin = dp(6); badgeLp.setMarginEnd(dp(6));
+            posterWrap.addView(episodeBadge, badgeLp);
+            root.addView(posterWrap, new LinearLayout.LayoutParams(-1, -2));
             name.setTypeface(UiStyle.typeface(getContext(), true));
             for (TextView label : new TextView[]{name, meta, sourceLabel}) {
                 label.setMaxLines(1); label.setEllipsize(TextUtils.TruncateAt.END);
@@ -531,7 +547,12 @@ public final class SearchPanel extends FrameLayout {
             name.setText(source.name.isEmpty() ? "未命名" : source.name);
             meta.setText(source.year > 0 ? source.year + " · " + kind : kind);
             sourceLabel.setText(source.serverName);
-            root.setContentDescription(name.getText() + "，" + meta.getText() + "，" + source.serverName);
+            boolean showBadge = source.episodeCount > 0;
+            episodeBadge.setVisibility(showBadge ? VISIBLE : GONE);
+            if (showBadge) episodeBadge.setText(String.valueOf(source.episodeCount));
+            root.setContentDescription(name.getText() + "，" + meta.getText()
+                    + (showBadge ? "，共" + source.episodeCount + "集" : "")
+                    + "，" + source.serverName);
             poster.setTag("imgloader_req".hashCode(), null); poster.setImageDrawable(null);
             if (valid(ticket) && !source.imageTag.isEmpty()) {
                 Server snapshot = source.serverSnapshot();

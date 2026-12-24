@@ -17,18 +17,22 @@ import org.json.JSONObject;
 public final class SearchData {
     public static final int LIMIT = 50;
     public static final String TYPES = "Movie,Series";
-    public static final String FIELDS = "ProviderIds,ProductionYear,ImageTags,PrimaryImageAspectRatio";
+    public static final String FIELDS = "ProviderIds,ProductionYear,ImageTags,PrimaryImageAspectRatio,RecursiveItemCount";
     private SearchData() {}
 
     public static final class Source {
         public final String serverId, serverName, itemId, name, type, tmdb, imdb, imageTag;
         public final int year;
+        /** Total episodes on this server for a Series (RecursiveItemCount); 0 when unknown or not a series. */
+        public final int episodeCount;
         private final Server server;
         private Source(Server snapshot, JSONObject item) {
             server = Server.fromJson(snapshot.toJson());
             serverId = safe(snapshot.id); serverName = ServerLabels.displayName(snapshot);
             itemId = text(item, "Id"); name = text(item, "Name"); type = text(item, "Type");
             int y = item.optInt("ProductionYear", 0); year = y > 0 && y <= 9999 ? y : 0;
+            int episodes = "Series".equals(type) ? item.optInt("RecursiveItemCount", 0) : 0;
+            episodeCount = episodes > 0 ? episodes : 0;
             JSONObject ids = item.optJSONObject("ProviderIds");
             tmdb = provider(ids, "tmdb"); imdb = provider(ids, "imdb");
             JSONObject tags = item.optJSONObject("ImageTags"); imageTag = text(tags, "Primary");
